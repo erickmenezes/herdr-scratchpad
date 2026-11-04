@@ -12,7 +12,7 @@ away. There are no files to manage.
 Give your agent this line:
 
 ```
-Add the Herdr mod at github.com/erickmenezes/herdr-scratch
+Add the Herdr mod at github.com/erickmenezes/herdr-scratchpad
 ```
 
 Or copy `mods/scratch/` into `~/.config/herdr-app/mods/` and add the key from
