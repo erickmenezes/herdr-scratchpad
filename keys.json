@@ -1,5 +1,5 @@
 {
   "global": {
-    "cmd-shift-n": "mod.open:scratch"
+    "cmd-shift-n": "mod.open:scratchpad"
   }
 }
