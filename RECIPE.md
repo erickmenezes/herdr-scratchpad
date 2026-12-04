@@ -5,7 +5,7 @@ and a new tab named "Scratchpad" opens in the shown space with an empty
 plain-text editor. Type anything: a to-do list, a command you keep retyping,
 something to paste to an agent later. The text keeps itself while the tab is
 open, even across a Herdr restart or update. Closing the tab is how you throw a
-note away. There are no files.
+note away, unless you saved it to a file with "Save as…".
 
 ![Scratchpad](preview.png)
 
@@ -17,6 +17,12 @@ note away. There are no files.
   right and 6px from the top. The editor has 13px text in your terminal font
   (`settings().font_family`), soft wrap on, and no line numbers or folding.
   The text is plain, with no syntax colors.
+- **The strip above the editor:** 30px tall with a bottom `border`. On the
+  left, 12px `dim`: the note's file (`~` for home, then " · edited" when the
+  text differs from what was last saved), "Not saved to a file" before it has
+  one, or "Saving…". On the right, "Save" (only once it has a file) and
+  "Save as…": 12px `dim` text buttons, 8px by 2px padding, 6px corners, a
+  `hover` background and `foreground` text on hover.
 - **A pane with no note** (one opened without `props.id`): the 13px `dim`
   line "No note here. Open a scratchpad tab with mod.open:scratchpad (cmd-shift-n)."
   with 12px padding.
@@ -29,7 +35,15 @@ note away. There are no files.
 - Click into the editor to type: the mod doesn't move the keyboard there.
 - Every change is saved at once. Restart Herdr, or let it update, and the tab
   comes back with its text.
-- Closing the tab discards the note: it is never shown again.
+- "Save as…" (`cmd-shift-s`, or `cmd-s` before the note has a file) opens the
+  system's save dialog in the space's folder (home for an SSH space), named
+  after the note's first line without leading `#`s (`.md`, "Note.md" when
+  empty). The note is written there, the tab takes the file's name, and later
+  `cmd-s` (or "Save") writes to the same file. If something else changed that
+  file since, Save refuses with a notification instead of overwriting it.
+  Off macOS the keys are `ctrl-s` and `ctrl-shift-s`.
+- Closing the tab discards the note: it is never shown again. A file it was
+  saved to stays.
 - Several Scratchpad tabs can be open at once, in any spaces; each keeps its own
   text. Agent statuses play no part in this mod.
 
@@ -48,8 +62,21 @@ note away. There are no files.
     `localStorage.getItem("note:" + id)`. On `state.on("change")` it calls
     `localStorage.setItem("note:" + id, state.value())`. `close()` sets it
     once more, awaits `localStorage.flush()` and releases the state.
+    The linked file's path is kept under `file:<id>`.
+  - **Saving:** the dialog is `osascript` `choose file name` on macOS, else
+    `zenity --file-selection --save --confirm-overwrite`, else `kdialog
+    --getsavefilename` (`exec` with a 10-minute timeout); on Windows it
+    notifies that Save as… isn't available yet. The file is written with
+    `writeTextFile(path, text, expected)`, where `expected` is the file as
+    the dialog found it (`readTextFile`), or the text this note last wrote,
+    so a file changed by something else rejects the write. A new file name
+    renames the tab with `run("tab.rename", { name })`. Errors show with
+    `notify({ level: "error" })`.
+  - **Keys:** `on_key_down` on the tab's root: `cmd-s` saves, `cmd-shift-s`
+    is Save as… (`ctrl-` instead of `cmd-` off macOS).
 - `keys.json`: `{ "global": { "cmd-shift-n": "mod.open:scratchpad" } }`.
-- No programs, no network, no files outside Herdr's own storage.
+- No network. Programs only for the save dialog; files only the one picked
+  there.
 
 ## Watch out
 
@@ -82,3 +109,5 @@ note away. There are no files.
   its text.
 - After closing a Scratchpad tab, the next `cmd-shift-n` opens an empty note,
   not the closed one's text.
+- "Save as…" writes the note to the chosen file and renames the tab; `cmd-s`
+  after an edit saves again, and refuses if the file was changed elsewhere.
